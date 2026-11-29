@@ -41,6 +41,8 @@ Once tracing is on and I run the Agentic RAG app (and refresh the LangSmith page
 
 ---
 
+
+
 ## From Tracing to Production — Making AI Systems Observable & Reliable (Lecture 186)
 Tracing alone is just step one; real reliability comes from how we use it as systems grow:
 
