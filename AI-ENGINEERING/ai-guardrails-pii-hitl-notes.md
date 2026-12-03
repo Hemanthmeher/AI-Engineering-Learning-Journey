@@ -150,3 +150,58 @@ print(approved["messages"][-1].content)
 * Use **model-based** guardrails when intent and phrasing matter.
 * Use **PII middleware** to prevent sensitive strings from leaking on input or output.
 * Use **HITL** whenever an agent attempts a high-impact action that requires human approval.
+
+# Custom Agent Guardrails: Before-Agent vs. After-Agent
+
+When building production AI agents, relying solely on the base LLM's built-in safety filters is risky. Custom guardrails act as middleware hooks around the agent execution lifecycle to enforce domain-specific rules, prevent misuse, and ensure reliable outputs before anything reaches the end user.
+
+---
+
+## 1. Before-Agent Custom Guardrails (Input Validation)
+
+A **Before-Agent guardrail** runs immediately after receiving a user's request and *before* the agent invokes any LLM, retriever, or external tool.
+
+* **Core Purpose:** Filter, validate, or sanitize incoming requests at the entry point.
+* **Why It Matters:**
+  * Blocks prompt injections, jailbreak attempts, and out-of-scope queries early.
+  * Saves latency and API token costs by stopping bad requests before expensive LLM or RAG pipelines execute.
+  * Prevents unauthorized tool calls from ever being triggered.
+* **How It Works:**
+  1. The user submits an input prompt.
+  2. The before-agent hook inspects the input (using deterministic keyword/regex checks, PII detectors, or a lightweight classifier).
+  3. **If unsafe or invalid:** Execution halts immediately, and a safe fallback response is returned.
+  4. **If safe:** The request proceeds to the agent for normal processing.
+
+---
+
+## 2. After-Agent Custom Guardrails (Output Validation)
+
+An **After-Agent guardrail** runs *after* the agent finishes its reasoning and tool execution, right before the final response is delivered to the user.
+
+* **Core Purpose:** Inspect, verify, and sanitize the generated output.
+* **Why It Matters:**
+  * Catches subtle policy violations, hallucinations, or toxic phrasing that only emerge during generation.
+  * Ensures the agent does not accidentally leak sensitive system data, internal prompts, or unmasked PII retrieved from tools/databases.
+  * Enforces formatting or domain compliance on the final answer.
+* **How It Works:**
+  1. The agent completes its workflow and produces a draft response.
+  2. The after-agent hook evaluates the output against safety or quality rules.
+  3. **If safe:** The response is passed directly to the user.
+  4. **If unsafe:** The response is blocked, redacted, or replaced with a safe fallback message.
+
+---
+
+## Key Differences at a Glance
+
+| Aspect | Before-Agent Guardrail | After-Agent Guardrail |
+| :--- | :--- | :--- |
+| **Execution Timing** | Prior to agent/LLM invocation | Prior to returning output to the user |
+| **Target Data** | User input / query | Agent-generated response |
+| **Primary Goal** | Stop bad requests early & save compute | Prevent unsafe, inaccurate, or leaky responses |
+| **Common Checks** | Prompt injection, blocked topics, input PII | Hallucinations, output toxicity, data leakage |
+
+---
+
+## Layered Defense Strategy
+
+In real-world systems, neither guardrail replaces the other. Combining **Before-Agent** checks (to filter malicious inputs early) with **After-Agent** checks (to catch edge-case generation issues) creates a defense-in-depth architecture that keeps agentic workflows predictable and secure.
