@@ -58,3 +58,69 @@ Key details:
 - Keep `interrupt()` payloads clear so the reviewer sees what is happening and what decision is expected.
 - Test both paths (approved/continued vs rejected/denied) to verify state updates and final output.
 - In real apps (like APIs or backends), store thread state persistently and guard against duplicate resume calls.
+
+from typing import TypedDict, Literal
+from langgraph.graph import StateGraph, END, START
+from langgraph.types import Command, interrupt
+from langgraph.checkpoint.memory import InMemorySaver
+
+class RefundState(TypedDict):
+    customer_name: str
+    amount: int
+    status: str
+    final_message: str
+
+def check_policy(state: RefundState):
+    print(f"Checking policy for {state['customer_name']} requesting refund of ${state['amount']}")
+    if state["amount"] <= 500:
+        return {"status": "approved"}
+    return {"status": "needs_approval"}
+
+def human_approval(state: RefundState):
+    print(f"Human approval needed for {state['customer_name']} requesting refund of ${state['amount']}")
+    decision = interrupt({
+        "alert": "high-value refund approval request",
+        "customer_name": state["customer_name"],
+        "amount": state["amount"],
+        "instructions": "Please approve or deny the refund request."
+    })
+    if decision.lower() == "approve":
+        return {"status": "approved"}
+    return {"status": "denied"}
+
+def process_refund(state: RefundState):
+    if state["status"] == "approved":
+        msg = f"Refund of ${state['amount']} for {state['customer_name']} has been processed."
+    else:
+        msg = f"Refund of ${state['amount']} for {state['customer_name']} has been denied."
+    return {"final_message": msg}
+
+def route_after_policy(state: RefundState) -> Literal["human_approval", "process_refund"]:
+    if state["status"] == "needs_approval":
+        return "human_approval"
+    return "process_refund"
+
+builder = StateGraph(RefundState)
+builder.add_node("check_policy", check_policy)
+builder.add_node("human_approval", human_approval)
+builder.add_node("process_refund", process_refund)
+
+builder.add_edge(START, "check_policy")
+builder.add_conditional_edges("check_policy", route_after_policy)
+builder.add_edge("human_approval", "process_refund")
+builder.add_edge("process_refund", END)
+
+memory_saver = InMemorySaver()
+app = builder.compile(checkpointer=memory_saver)
+
+config = {"configurable": {"thread_id": "001"}}
+
+input_data = {
+    "customer_name": "John Doe",
+    "amount": 600,
+    "status": "",
+    "final_message": ""
+}
+
+result = app.invoke(input_data, config=config)
+print("Paused Output:", result.get("__interrupt__"))
