@@ -194,3 +194,48 @@ Selected Tool:
 
 ## Quick Summary Flow
 `User Input` -> `planner_agent` (creates `plan`) -> `tool_agent` (picks `tool`) -> `executor_agent` (combines `input` + `plan` + `tool` rules -> outputs final `result`)
+
+## Key Implementation Highlights
+
+### 1. Connecting the Graph (`Graph.py`)
+- Defined a `TypedDict` state schema so every agent knows which keys exist in the shared state.
+- Registered `planner`, `tool_selector`, and `executor` as nodes in `StateGraph`.
+- Connected them linearly (`START -> planner -> tool_selector -> executor -> END`) and compiled the workflow into `app`.
+
+### 2. Terminal Testing & Debugging (`app.py`)
+- Invoked the compiled graph using `app.invoke({"input": user_input})`.
+- **Bug Caught & Fixed:** Initially, printing `result` directly dumped the entire state dictionary like raw JSON, and a key mismatch (`"result"` in the executor node vs. `"output"` in the runner) caused a `KeyError`. I standardized the state key to `"output"` and accessed each field explicitly (`result.get("plan")`, `result.get("tool")`, `result.get("output")`) for clean terminal output.
+
+### 3. Building the Streamlit Web Interface (`ui.py`)
+- Replaced CLI-only execution with a browser-based interface using Streamlit (`streamlit run ui.py`).
+- Added input validation (`user_input.strip() == ""`) to warn when no task is entered and a `st.spinner` indicator while the agents execute.
+- Rendered each agent's contribution under separate subheaders (**Planner Agent**, **Tool Agent**, **Executor Agent**) so the reasoning steps are transparent to the user.
+
+---
+
+## Core Code Snapshot (`ui.py`)
+
+```python
+import streamlit as st
+from Graph import app
+
+st.set_page_config(page_title="Multi-Agent AI", layout="centered")
+st.title("Multi-Agent Task Automation System")
+
+user_input = st.text_input("Enter your task:")
+
+if st.button("Run Agents"):
+    if user_input.strip() == "":
+        st.warning("Enter a task")
+    else:
+        with st.spinner("Agents working..."):
+            result = app.invoke({"input": user_input})
+
+        st.subheader("Planner Agent")
+        st.write(result["plan"])
+
+        st.subheader("Tool Agent")
+        st.write(result["tool"])
+
+        st.subheader("Executor Agent")
+        st.write(result["output"])
