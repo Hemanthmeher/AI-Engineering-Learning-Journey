@@ -68,3 +68,55 @@ In the next implementation step, I will build a **Supervisor Multi-Agent System*
 - **`__start__` -> `supervisor_agent`**: Entry point that inspects the incoming query.
 - **Worker Nodes (`research_agent`, `computation_agent`)**: Specialized agents that perform research or calculations and report back to the supervisor.
 - **`supervisor_agent` -> `__end__`**: Once all required information is gathered, the supervisor routes to `__end__` to return the final answer.
+
+from typing import Literal, TypedDict
+from langgraph.graph import StateGraph, START, END
+from node import planner_agent, tool_agent, executor_agent
+from pydantic import BaseModel
+
+class supervisedGraphInput(BaseModel):
+    next_agent: Literal['planner', 'tool', 'executor']
+    reason:str
+
+class AgentState(TypedDict):
+    input:str
+    plan:str
+    tool:str
+    output:str
+    tool_output: str
+    next:str
+
+def supervised_node(state:AgentState):
+    if not state.get("plan"):
+        decision = "planner"
+    elif not state.get("tool"):
+        decision = "tool"
+    elif not state.get("output"):
+        decision = "executor"
+    else:
+        decision = "FINISH"
+    return {"next": decision}
+
+def route_supervisor(state: AgentState) -> str:
+    if state["next"] == "FINISH":
+        return END
+    return state["next"]
+
+b=StateGraph(AgentState)
+b.add_node("supervisor", supervised_node)
+b.add_node("planner", planner_agent)
+b.add_node("tool", tool_agent)
+b.add_node("executor", executor_agent)
+
+b.add_edge(START, "supervisor")
+b.add_conditional_edges("supervisor", route_supervisor,{
+    'planner': 'planner',
+    'tool': 'tool',
+    'executor': 'executor',
+    'FINISH': END
+})
+b.add_edge("planner", "supervisor")
+b.add_edge("tool", "supervisor")
+b.add_edge("executor", "supervisor")
+
+app=b.compile()
