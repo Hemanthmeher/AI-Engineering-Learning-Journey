@@ -20,3 +20,24 @@ Instead of the AI app writing custom glue code for every single API, database, f
 Thinking about MCP Servers makes the whole architecture click a lot better. If the host is the brain/app coordinating everything and the client is the messenger inside it, the server is what actually reaches out into the outside world and hands back usable capabilities.
 
 Next, I want to keep connecting this with how capabilities (Tools, Resources, and Prompts) are exposed and how the communication transport works in practice.
+
+
+# MCP Capabilities Explained — Tools, Resources & Prompts
+
+I went through Lecture 238 in my AI Engineering Bootcamp, which breaks down the three core capabilities an **MCP Server** can expose: **Tools**, **Resources**, and **Prompts**.
+
+## What MCP Capabilities Actually Are
+
+Once an MCP Server connects to external systems, it doesn't just dump random access onto the AI app. Instead, it structures what it offers into three clear categories depending on how the capability is used and who triggers it.
+
+## The Three Core Capabilities
+
+- **Tools (Actions & Execution):** Functions that let the AI model perform actions or run operations, such as calling an API, querying or updating something, or triggering a workflow. When the model decides an action is needed, it uses the tool capability.
+- **Resources (Data & Context):** Read-only information or data that the application can pull in as context—like files, documents, configs, or reference data—so the model has the right background knowledge without inventing things.
+- **Prompts (Reusable Templates):** Pre-defined prompt templates exposed by the server to standardize common tasks and workflows so users or apps don't have to rewrite complex instructions from scratch every time.
+
+## My Takeaway
+
+Seeing **Tools**, **Resources**, and **Prompts** side by side makes it way easier to design clean integrations. A **Tool** is for doing something, a **Resource** is for reading/providing context, and a **Prompt** is a ready-made template for repeating a workflow reliably.
+
+Next, I'm connecting this with the full architecture flow across the Host, Client, and Server and moving into how MCP handles protocols and transports.
