@@ -41,3 +41,34 @@ Once an MCP Server connects to external systems, it doesn't just dump random acc
 Seeing **Tools**, **Resources**, and **Prompts** side by side makes it way easier to design clean integrations. A **Tool** is for doing something, a **Resource** is for reading/providing context, and a **Prompt** is a ready-made template for repeating a workflow reliably.
 
 Next, I'm connecting this with the full architecture flow across the Host, Client, and Server and moving into how MCP handles protocols and transports.
+
+
+# MCP Architecture Explained — Host, Client, Server & Capabilities
+
+Today I went through Lecture 239 in my AI Engineering Bootcamp, which puts the whole Model Context Protocol architecture together—covering the **MCP Host**, **MCP Client**, **MCP Server**, and **Capabilities** (`Tools`, `Resources`, and `Prompts`).
+
+## How the Architecture Fits Together
+
+When a user interacts with an AI application, the request doesn't hit external APIs or data sources directly. Everything flows through a clear set of roles:
+
+- **MCP Host:** The overall AI application (like a chat app, assistant, or IDE/agent app) that orchestrates the flow, handles the user interaction, works with the **LLM** to reason about what is needed, and coordinates communication.
+- **LLM:** Reasons over the user's request and figures out whether it needs a **Tool**, a **Resource**, or a **Prompt** (or can answer directly), and later uses the returned results to form the final response.
+- **MCP Client:** Lives *inside* the MCP Host—it is the communication component inside the host application (not a separate app or the server) that talks to an MCP Server using the MCP protocol.
+- **MCP Server:** Connects to underlying systems (such as external APIs, databases, or local files) and exposes capabilities back to the application.
+- **Capabilities:** What the server actually provides—**Tools** (actions/execution), **Resources** (data/context), and **Prompts** (reusable templates).
+
+## Scaling Across Multiple Servers & Quick Mental Check
+
+One AI application (**Host**) can work with **multiple MCP Servers**, each offering different capabilities—with corresponding **MCP Clients** inside the host communicating over MCP (such as **STDIO** for local setups or **Streamable HTTP** for remote setups).
+
+Whenever I look at an MCP architecture diagram, the lecture gave a super clean 4-question sanity check:
+1. **What is the Host and what does it do?** (The AI app orchestrating everything, containing the LLM and MCP Client.)
+2. **Where does the Client live?** (Inside the Host, handling MCP protocol communication.)
+3. **What does the Server do?** (Connects to external systems and exposes capabilities.)
+4. **What capabilities are exposed?** (Tools, Resources, and Prompts.)
+
+## My Takeaway
+
+This lecture ties together everything from the MCP fundamentals section cleanly. Instead of treating MCP like a black box, breaking it down into Host, Client, Server, and Capabilities makes any architecture diagram easy to read at a glance.
+
+Next up in the bootcamp is MCP Protocol & Transport (JSON-RPC, STDIO vs. Streamable HTTP), so I'm excited to see how the wire-level messages actually move.
