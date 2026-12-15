@@ -1,0 +1,58 @@
+# MCP Protocol & Transport: Requests, Responses, JSON-RPC & Transports
+
+**Course:** [Complete AI Engineering Bootcamp: Agentic AI, RAG, LangGraph](https://www.udemy.com/course/complete-ai-engineering-bootcamp/) (Section 45 — Lectures 240 & 241)
+
+---
+
+## 1. Architecture vs. Transport (The "Who" and "How")
+
+When thinking about how MCP works, keep two questions separate:
+
+* **Architecture = Who communicates with whom**
+  * Inside the **MCP Host** live the **LLM** and the **MCP Client**.
+  * The **MCP Client** talks to the **MCP Server** (which exposes **Tools**, **Resources**, and **Prompts**).
+* **Transport = How messages travel**
+  * Once the client and server are decided, transport is the mechanism that carries the MCP messages between them—either locally on the same machine or remotely over a network.
+
+> **Core Distinction:**
+> * **Protocol** = *What* the message means (methods, rules, operations like listing/calling tools or reading resources).
+> * **Transport** = *How* the message travels from client to server and back.
+> * **Capability** = *What* the server provides (Tools, Resources, Prompts).
+
+---
+
+## 2. MCP vs. JSON-RPC 2.0
+
+MCP is **not** the same thing as JSON-RPC, and MCP does **not** invent a custom wire format from scratch:
+
+* **JSON-RPC 2.0** provides the structured message format (requests, responses, IDs, errors).
+* **MCP** defines the meaning of the operations on top of that format (for example, `tools/call`, listing tools, or reading resources).
+
+### Request Structure (Client -> Server)
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "get_weather",
+    "arguments": {
+      "city": "Pune"
+    }
+  }
+}
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Current weather in Pune: 28°C, Clear"
+      }
+    ],
+    "isError": false
+  }
+}
