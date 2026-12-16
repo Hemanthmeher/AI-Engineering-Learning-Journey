@@ -6,7 +6,7 @@
 
 ## 1. Architecture vs. Transport (The "Who" and "How")
 
-When thinking about how MCP works, keep two questions separate:
+When thinking about how MCP works, keep two layers separate:
 
 * **Architecture = Who communicates with whom**
   * Inside the **MCP Host** live the **LLM** and the **MCP Client**.
@@ -42,7 +42,11 @@ MCP is **not** the same thing as JSON-RPC, and MCP does **not** invent a custom 
     }
   }
 }
+```
 
+### Response Structure (Server -> Client)
+
+```json
 {
   "jsonrpc": "2.0",
   "id": 1,
@@ -56,3 +60,31 @@ MCP is **not** the same thing as JSON-RPC, and MCP does **not** invent a custom 
     "isError": false
   }
 }
+```
+
+---
+
+## 3. MCP Transports: STDIO vs. Streamable HTTP
+
+### STDIO Transport
+* **How it works:** The MCP Server runs as a local process on the same machine (for example, a local Python script). The client sends requests via standard input (`stdin`) and reads responses via standard output (`stdout`).
+* **When to use:** Local development, local scripts, and setups where client and server run on the same machine.
+* **Key point:** `STDIO` is a **transport**, not the MCP protocol itself. The MCP message structure/semantics stay the same.
+
+### Streamable HTTP Transport
+* **How it works:** Carries MCP messages over HTTP/network when the MCP Server is deployed remotely (such as on cloud infrastructure or a remote/community server).
+* **When to use:** Remote or deployed MCP servers, cloud environments, and production use cases.
+* **Key point:** The MCP protocol message format stays the same—only the transport changes from local `stdin`/`stdout` to HTTP over the network.
+
+### Modern Spec Note: HTTP + SSE vs. Streamable HTTP
+* Older MCP material often references **HTTP + SSE** as the primary HTTP transport.
+* In the modern MCP specification (and this course's focus), **Streamable HTTP** is the standard HTTP transport, while legacy **HTTP + SSE** has been deprecated.
+
+---
+
+## 4. Summary Takeaway
+
+* **Protocol:** MCP defines **what** operations mean (using JSON-RPC 2.0).
+* **Transport:** Defines **how** those messages travel between client and server.
+* **STDIO:** Local process communication (`stdin` / `stdout`).
+* **Streamable HTTP:** Remote/network transport over HTTP (replacing legacy HTTP + SSE).
