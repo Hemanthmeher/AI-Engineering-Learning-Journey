@@ -119,3 +119,69 @@ python 1_mcp_server.py
 ```
 
 When run directly, the cursor just sits on a blank line and prints nothing. That's expected—it's waiting for JSON-RPC input on `stdin`. Use `Ctrl + C` to exit. In practice, an MCP client will launch this script automatically in the background (covered next in Lectures 245–246).
+
+
+# Lecture 245: Building an MCP Client in Python with STDIO (Setup & Server Configuration)
+
+**Course:** Complete AI Engineering Bootcamp: Agentic AI, RAG, LangGraph  
+**Section:** 46 — Build Your First MCP Application with Python: STDIO Server, Client & LangChain  
+**Lecture:** 245 — Build an MCP Client in Python with STDIO | Setup & Server Configuration (Part 1)  
+**Author Notes:** Hemanth Meher (personal study notes for `AI-Engineering-Learning-Journey`)
+
+---
+
+## What This Lecture Is Actually About
+
+In the earlier lectures of Section 46, we set up our environment and built a local MCP server (`1_mcp_server.py`). Lecture 245 is the first half of building the client side (`2_python_client.py`). Instead of jumping straight into tool calls or LLM orchestration, the lecture focuses on three foundational questions:
+
+1. Which modules do we need to import for async execution, paths, and MCP STDIO setup?
+2. How do we resolve the server script's path reliably without hardcoding a machine-specific path?
+3. How do we describe *how* the client should launch the server over STDIO before opening a session?
+
+The key takeaway is that **configuration is not execution**. Setting up the path and parameters only prepares a blueprint; the server process is not spawned until the client enters an active connection context.
+
+---
+
+## Core Concepts I Understood
+
+### 1. Imports & Async Readiness
+An MCP client has to coordinate process startup, handshakes, tool discovery, and tool execution over I/O boundaries. That naturally introduces waiting states, which is why Python's `asyncio` model shows up early in client code, alongside `os` and `sys` for path resolution and interpreter selection, plus the MCP SDK primitives (`StdioServerParameters` and client/session helpers).
+
+### 2. Dynamic Server Path Resolution (`server_path`)
+Rather than hardcoding something like `E:\MCP Updated\1_mcp_server.py`, the client derives the path relative to its own location:
+
+```python
+import os
+
+server_path = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "1_mcp_server.py",
+)
+```
+
+How I trace it from inside out:
+- `__file__` points to the current client file (`2_python_client.py`).
+- `os.path.abspath(__file__)` expands it into a full path.
+- `os.path.dirname(...)` strips the filename and leaves the containing directory.
+- `os.path.join(..., "1_mcp_server.py")` safely joins the server filename using the current OS separator.
+
+**Why this matters in practice:** Moving the project folder, sharing the repo with another developer, or running the client from a different working directory won't immediately break on a stale drive letter.
+
+### 3. Launching via STDIO (`StdioServerParameters`)
+Local MCP servers over STDIO are started as child processes rather than assumed to already be listening on a network port:
+
+```python
+import sys
+from mcp import StdioServerParameters
+
+server_params = StdioServerParameters(
+    command=sys.executable,
+    args=[server_path],
+)
+```
+
+- `command=sys.executable` ensures the server is launched with the **same Python interpreter/virtual environment** running the client, avoiding accidental global-vs-venv dependency mismatches.
+- `args=[server_path]` passes the target server script to that interpreter.
+- Conceptually, this is the programmatic equivalent of running `python 1_mcp_server.py`—except the client manages the lifecycle.
+
+---
