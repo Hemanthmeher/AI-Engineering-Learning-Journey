@@ -185,3 +185,39 @@ server_params = StdioServerParameters(
 - Conceptually, this is the programmatic equivalent of running `python 1_mcp_server.py`—except the client manages the lifecycle.
 
 ---
+# MCP Notes: LangChain Client (247) & Streamable HTTP (248)
+
+Course: [Complete AI Engineering Bootcamp](https://www.udemy.com/course/complete-ai-engineering-bootcamp/)
+
+---
+
+## 247 — LangChain MCP Client (STDIO)
+
+Direct MCP SDK lo `client.call_tool()` vaadam. LangChain lo tools ni vaadali ante `MCPAdapter` oka bridge la pani chestundi.
+
+- `server_path = Path(__file__).parent / "mcp_server.py"` -> same folder lo unna server file path teesukuntundi.
+- `async with MCPAdapter(server_path) as adapter:` -> STDIO process open chesi, pani ayyaka clean ga close chestundi.
+- `tools = await adapter.list_tools()` -> list of LangChain tools return chestundi (`.tools` attribute undadu).
+- `await tools[0].ainvoke({"topic": "rag"})` -> async call, input dict lo pass cheyali.
+- Second tool (`course_completion`) ki `{"complete": 8, "total": 10}` ivvali. Name tho map chesukunte index shift ayina safe.
+
+---
+
+## 248 — Streamable HTTP Transport
+
+Protocol ade (MCP), transport marindi. STDIO lo local child process spawn avtundi; Streamable HTTP lo server oka HTTP endpoint (`http://localhost:8000/mcp` or `https://example.com/mcp`) meeda untundi.
+
+- **Endhuku "Streamable"?** Client `POST` chestundi. Fast aithe normal JSON response; streaming avasaram unte SSE (Server-Sent Events) chunks vastayi.
+- **SSE vs WebSockets:** Idhi HTTP + SSE meeda nadustundi, MCP standard transport lo WebSockets kadu.
+- **Legacy note:** Paatha HTTP+SSE deprecated, ippudu Streamable HTTP.
+- **Local vs Remote:** `localhost:8000/mcp` (same machine, HTTP) rendoo work avtayi; remote ante cloud/network URL.
+
+---
+
+## Quick Diff
+
+| | STDIO | Streamable HTTP |
+| --- | --- | --- |
+| Run | Local child process | HTTP endpoint |
+| Input | File path | URL |
+| Use | Local scripts/dev | Shared/networked apps |
